@@ -1,0 +1,4 @@
+expression DataFolder = "C:\data-analyst-portfolio\03-ecommerce-delivery-analysis\powerbi\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7f47480b-6b08-5474-a2f9-337980c664a6
+
+	annotation PBI_ResultType = Text

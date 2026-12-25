@@ -1,0 +1,167 @@
+table fact_orders
+	lineageTag: b0bfa31e-47b0-5758-ba03-4040a342796a
+
+	measure 'Orders' = COUNTROWS(fact_orders)
+		formatString: #,##0
+		lineageTag: eac75d64-bde3-5621-9ef2-344aeb427694
+
+	measure 'Late Orders' = SUM(fact_orders[is_late])
+		formatString: #,##0
+		lineageTag: f5173f96-48e0-56fd-9082-1374a36f103f
+
+	measure 'Late Rate' = DIVIDE([Late Orders], [Orders])
+		formatString: 0.0%
+		lineageTag: ad627040-7305-5167-ac63-7157079f7c29
+
+	measure 'Avg Review' = AVERAGE(fact_orders[review_score])
+		formatString: 0.00
+		lineageTag: 9eb732d0-4fed-5617-8961-d9c312e8542f
+
+	measure 'Avg Delivery Days' = AVERAGE(fact_orders[delivery_days])
+		formatString: 0.0
+		lineageTag: 1182dd3f-e57d-54a3-af55-b5b41cb72077
+
+	measure 'Order Value' = SUM(fact_orders[product_value]) + SUM(fact_orders[freight_value])
+		formatString: R\$ #,##0
+		lineageTag: 37b1cea6-6e36-5e1e-a644-b1a78d9919f6
+
+	measure 'Low Review Rate' = DIVIDE(CALCULATE([Orders], KEEPFILTERS(fact_orders[review_score] IN {1, 2})), COUNT(fact_orders[review_score]))
+		formatString: 0.0%
+		lineageTag: e879df42-446a-56e5-896e-41c3f275e77b
+
+	measure 'Late Rate (300+ orders)' = IF([Orders] >= 300, [Late Rate])
+		formatString: 0.0%
+		lineageTag: af310a3c-7930-54af-83de-b07ab835f954
+
+	measure 'Late Rate (30+ orders)' = IF([Orders] >= 30, [Late Rate])
+		formatString: 0.0%
+		lineageTag: 7a0d086a-eafa-519e-b684-79341db416cb
+
+	measure 'Problem Sellers' = VAR OverallLate = CALCULATE([Late Rate], ALL(fact_orders)) RETURN COUNTROWS(FILTER(VALUES(dim_seller[seller_key]), [Orders] >= 30 && [Late Rate] >= 2 * OverallLate))
+		formatString: #,##0
+		lineageTag: 064a191e-e3f4-51ea-9abc-bc153c8d7a21
+
+	column order_key
+		dataType: int64
+		lineageTag: fead334b-068b-5bd4-8508-2424261e4edb
+		summarizeBy: none
+		sourceColumn: order_key
+
+		annotation SummarizationSetBy = User
+
+	column order_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 9458dae3-6672-52ad-b610-d852a0a584e9
+		summarizeBy: none
+		sourceColumn: order_date
+
+		annotation SummarizationSetBy = User
+
+	column customer_state
+		dataType: string
+		lineageTag: 8519c6db-3d1f-599e-99d7-bf1aec48ad3b
+		summarizeBy: none
+		sourceColumn: customer_state
+
+		annotation SummarizationSetBy = User
+
+	column seller_key
+		dataType: int64
+		lineageTag: d9a86ea0-6597-5164-9513-a679fa647170
+		summarizeBy: none
+		sourceColumn: seller_key
+
+		annotation SummarizationSetBy = User
+
+	column category
+		dataType: string
+		lineageTag: 5cd309c7-57d6-5127-b4b2-034aa67709e2
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = User
+
+	column same_state
+		dataType: string
+		lineageTag: 1ca6c12d-68c4-53e4-b6af-263d693a6167
+		summarizeBy: none
+		sourceColumn: same_state
+
+		annotation SummarizationSetBy = User
+
+	column delivery_band
+		dataType: string
+		lineageTag: 89354c1a-8b57-5c32-bfdb-60589337ee94
+		summarizeBy: none
+		sourceColumn: delivery_band
+
+		annotation SummarizationSetBy = User
+
+	column item_count
+		dataType: int64
+		lineageTag: c70cb3c5-3fd4-5d10-b3ba-22964594c362
+		summarizeBy: none
+		sourceColumn: item_count
+
+		annotation SummarizationSetBy = User
+
+	column product_value
+		dataType: double
+		lineageTag: feeeadc9-9450-5266-a752-50bc5f55630c
+		summarizeBy: none
+		sourceColumn: product_value
+
+		annotation SummarizationSetBy = User
+
+	column freight_value
+		dataType: double
+		lineageTag: a40f3f00-ef30-5ae5-8235-09735a93bfea
+		summarizeBy: none
+		sourceColumn: freight_value
+
+		annotation SummarizationSetBy = User
+
+	column delivery_days
+		dataType: int64
+		lineageTag: f24577da-9685-557e-ba48-71d869d824b4
+		summarizeBy: none
+		sourceColumn: delivery_days
+
+		annotation SummarizationSetBy = User
+
+	column days_vs_promise
+		dataType: int64
+		lineageTag: f2faf50a-82e4-5976-a346-9d787c276402
+		summarizeBy: none
+		sourceColumn: days_vs_promise
+
+		annotation SummarizationSetBy = User
+
+	column is_late
+		dataType: int64
+		lineageTag: 366098c0-94b0-5f7f-8ad1-62168bf3c36e
+		summarizeBy: none
+		sourceColumn: is_late
+
+		annotation SummarizationSetBy = User
+
+	column review_score
+		dataType: int64
+		lineageTag: 16fd1115-5961-57ec-a272-4259787ba2f9
+		summarizeBy: none
+		sourceColumn: review_score
+
+		annotation SummarizationSetBy = User
+
+	partition fact_orders = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\fact_orders.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"order_key", Int64.Type}, {"order_date", type date}, {"customer_state", type text}, {"seller_key", Int64.Type}, {"category", type text}, {"same_state", type text}, {"delivery_band", type text}, {"item_count", Int64.Type}, {"product_value", type number}, {"freight_value", type number}, {"delivery_days", Int64.Type}, {"days_vs_promise", Int64.Type}, {"is_late", Int64.Type}, {"review_score", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

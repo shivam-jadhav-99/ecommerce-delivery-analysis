@@ -1,0 +1,39 @@
+table dim_seller
+	lineageTag: f72c5317-1864-57bb-a1a3-4f1a3f2ec478
+
+	column seller_key
+		dataType: int64
+		isKey
+		lineageTag: 1568e5bb-2c46-53f3-bbb1-d0f138626c15
+		summarizeBy: none
+		sourceColumn: seller_key
+
+		annotation SummarizationSetBy = User
+
+	column seller_name
+		dataType: string
+		lineageTag: 529bc22e-f848-5961-addd-90a296288aa7
+		summarizeBy: none
+		sourceColumn: seller_name
+
+		annotation SummarizationSetBy = User
+
+	column seller_state
+		dataType: string
+		lineageTag: 878ad238-529e-5a01-966d-626657febfe2
+		summarizeBy: none
+		sourceColumn: seller_state
+
+		annotation SummarizationSetBy = User
+
+	partition dim_seller = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_seller.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"seller_key", Int64.Type}, {"seller_name", type text}, {"seller_state", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
